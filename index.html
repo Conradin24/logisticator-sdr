@@ -1,0 +1,1298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Remy SDR — Daily Briefing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0c0c0c;
+    --surface: #141414;
+    --surface2: #1c1c1c;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #f0ede8;
+    --muted: #7a7672;
+    --muted2: #4a4845;
+    --accent: #d4f270;
+    --accent-dim: rgba(212,242,112,0.12);
+    --accent-border: rgba(212,242,112,0.25);
+    --blue: #4a9eff;
+    --blue-dim: rgba(74,158,255,0.1);
+    --amber: #f5a623;
+    --amber-dim: rgba(245,166,35,0.1);
+    --red: #ff5f57;
+    --red-dim: rgba(255,95,87,0.1);
+    --green: #4cd964;
+    --green-dim: rgba(76,217,100,0.08);
+    --purple: #bf7fff;
+    --purple-dim: rgba(191,127,255,0.1);
+    --radius: 10px;
+    --radius-sm: 6px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+
+  /* ── LAYOUT ── */
+  .shell { display: flex; min-height: 100vh; }
+
+  .sidebar {
+    width: 220px;
+    flex-shrink: 0;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 24px 0;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .logo {
+    padding: 0 20px 24px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 16px;
+  }
+
+  .logo-mark {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .logo-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 10px var(--accent);
+    flex-shrink: 0;
+  }
+
+  .logo-text {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--text);
+  }
+
+  .logo-sub {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+    padding-left: 16px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .nav-section {
+    padding: 0 12px;
+    margin-bottom: 8px;
+  }
+
+  .nav-label {
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted2);
+    padding: 0 8px;
+    margin-bottom: 4px;
+    font-weight: 500;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 8px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 13px;
+    transition: all 0.15s;
+    text-decoration: none;
+  }
+
+  .nav-item:hover { background: var(--surface2); color: var(--text); }
+  .nav-item.active { background: var(--accent-dim); color: var(--accent); }
+
+  .nav-badge {
+    margin-left: auto;
+    background: var(--amber-dim);
+    color: var(--amber);
+    font-size: 10px;
+    font-family: 'DM Mono', monospace;
+    padding: 1px 6px;
+    border-radius: 20px;
+    font-weight: 500;
+  }
+
+  .nav-badge.green { background: var(--green-dim); color: var(--green); }
+
+  .sidebar-footer {
+    margin-top: auto;
+    padding: 16px 20px 0;
+    border-top: 1px solid var(--border);
+  }
+
+  .date-chip {
+    font-size: 11px;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* ── MAIN ── */
+  .main { flex: 1; min-width: 0; overflow-y: auto; }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 32px;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    background: rgba(12,12,12,0.92);
+    backdrop-filter: blur(12px);
+    z-index: 10;
+  }
+
+  .topbar-left h1 {
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .topbar-left p {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 1px;
+  }
+
+  .topbar-right { display: flex; align-items: center; gap: 10px; }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border2);
+    background: transparent;
+    color: var(--text);
+    font-size: 12px;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .btn:hover { background: var(--surface2); border-color: var(--border2); }
+
+  .btn-accent {
+    background: var(--accent);
+    color: #0c0c0c;
+    border-color: transparent;
+    font-weight: 600;
+  }
+
+  .btn-accent:hover { background: #c8e860; }
+
+  .btn-ghost { border-color: transparent; color: var(--muted); }
+  .btn-ghost:hover { color: var(--text); background: var(--surface2); }
+
+  .btn-danger { border-color: var(--red-dim); color: var(--red); }
+  .btn-danger:hover { background: var(--red-dim); }
+
+  .btn-success { border-color: rgba(76,217,100,0.25); color: var(--green); }
+  .btn-success:hover { background: var(--green-dim); }
+
+  .btn-copy { border-color: var(--border); color: var(--muted); }
+  .btn-copy:hover { color: var(--text); }
+  .btn-copy.copied { border-color: rgba(76,217,100,0.3); color: var(--green); }
+  .btn-call { border-color: rgba(74,158,255,0.25); color: var(--blue); }
+  .btn-call:hover { background: var(--blue-dim); }
+  .btn-lost { border-color: rgba(245,166,35,0.25); color: var(--amber); }
+  .btn-lost:hover { background: var(--amber-dim); }
+
+  .btn-linkedin { border-color: rgba(74,158,255,0.2); color: var(--blue); }
+  .btn-linkedin:hover { background: var(--blue-dim); }
+
+  /* ── CONTENT ── */
+  .content { padding: 28px 32px; max-width: 900px; }
+
+  /* Stats */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+  }
+
+  .stat-num {
+    font-size: 28px;
+    font-weight: 300;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    line-height: 1;
+  }
+
+  .stat-num.accent { color: var(--accent); }
+  .stat-num.amber { color: var(--amber); }
+  .stat-label {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+  }
+
+  /* Section */
+  .section { margin-bottom: 32px; }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+
+  .section-title {
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .section-count {
+    background: var(--surface2);
+    color: var(--muted);
+    font-size: 10px;
+    font-family: 'DM Mono', monospace;
+    padding: 1px 6px;
+    border-radius: 10px;
+  }
+
+  /* Contact card */
+  .contact-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 8px;
+    overflow: hidden;
+    transition: border-color 0.15s;
+  }
+
+  .contact-card:hover { border-color: var(--border2); }
+  .contact-card.sent { opacity: 0.5; pointer-events: none; }
+  .contact-card.skipped { opacity: 0.35; pointer-events: none; }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .avatar {
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 600;
+    flex-shrink: 0;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .card-info { flex: 1; min-width: 0; }
+
+  .card-name {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .card-role {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 1px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .card-badges {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+    flex-shrink: 0;
+  }
+
+  .badge {
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-weight: 500;
+    white-space: nowrap;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .badge-tier1 { background: var(--green-dim); color: var(--green); border: 1px solid rgba(76,217,100,0.2); }
+  .badge-tier2 { background: var(--blue-dim); color: var(--blue); border: 1px solid rgba(74,158,255,0.2); }
+  .badge-tier3 { background: var(--purple-dim); color: var(--purple); border: 1px solid rgba(191,127,255,0.2); }
+  .badge-new { background: var(--accent-dim); color: var(--accent); border: 1px solid var(--accent-border); }
+  .badge-due { background: var(--amber-dim); color: var(--amber); border: 1px solid rgba(245,166,35,0.2); }
+  .badge-high { background: var(--red-dim); color: var(--red); border: 1px solid rgba(255,95,87,0.2); }
+  .badge-stage { background: var(--surface2); color: var(--muted); border: 1px solid var(--border); }
+  .badge-lang { background: rgba(255,255,255,0.04); color: var(--muted); border: 1px solid var(--border); }
+
+  .chevron {
+    color: var(--muted2);
+    font-size: 12px;
+    transition: transform 0.2s;
+    flex-shrink: 0;
+  }
+
+  .chevron.open { transform: rotate(180deg); }
+
+  /* Card body */
+  .card-body {
+    border-top: 1px solid var(--border);
+    padding: 16px;
+    display: none;
+  }
+
+  .card-body.open { display: block; }
+
+  /* Tabs */
+  .tab-row {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 10px;
+  }
+
+  .tab {
+    font-size: 12px;
+    padding: 5px 12px;
+    border-radius: var(--radius-sm);
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.15s;
+  }
+
+  .tab:hover { color: var(--text); background: var(--surface2); }
+
+  .tab.active {
+    background: var(--surface2);
+    color: var(--text);
+    border-color: var(--border2);
+  }
+
+  .tab-pane { display: none; }
+  .tab-pane.active { display: block; }
+
+  /* Message */
+  .msg-subject {
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 8px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .msg-subject strong {
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  .msg-body {
+    font-size: 13px;
+    color: var(--text);
+    line-height: 1.7;
+    white-space: pre-wrap;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 14px;
+    max-height: 220px;
+    overflow-y: auto;
+    margin-bottom: 12px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* Hooks */
+  .hooks-list { margin-bottom: 14px; }
+
+  .hook-item {
+    display: flex;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  .hook-item:last-child { border-bottom: none; }
+
+  .hook-dot {
+    width: 4px; height: 4px;
+    border-radius: 50%;
+    background: var(--accent);
+    flex-shrink: 0;
+    margin-top: 6px;
+  }
+
+  /* Action row */
+  .action-row {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    align-items: center;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+
+  .action-spacer { flex: 1; }
+
+  /* Confirm bar */
+  .confirm-bar {
+    display: none;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+    padding: 10px 12px;
+    background: var(--green-dim);
+    border: 1px solid rgba(76,217,100,0.2);
+    border-radius: var(--radius-sm);
+    font-size: 12px;
+    color: var(--green);
+  }
+
+  .confirm-bar.show { display: flex; }
+  .confirm-bar.skip { background: var(--surface2); border-color: var(--border); color: var(--muted); }
+
+  /* Pipeline */
+  .pipeline-table {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+
+  .pipeline-row {
+    display: grid;
+    grid-template-columns: 1fr 130px 130px 90px;
+    gap: 12px;
+    align-items: center;
+    padding: 11px 16px;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+  }
+
+  .pipeline-row:last-child { border-bottom: none; }
+
+  .pipeline-row.header {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted2);
+    padding: 8px 16px;
+    background: var(--bg);
+  }
+
+  .pipeline-name { font-weight: 500; color: var(--text); }
+  .pipeline-co { font-size: 11px; color: var(--muted); margin-top: 1px; }
+  .pipeline-next { font-size: 11px; color: var(--muted); font-family: 'DM Mono', monospace; }
+
+  /* Reply banner */
+  .reply-banner {
+    padding: 12px 16px;
+    border-radius: var(--radius);
+    font-size: 13px;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .reply-banner.empty {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+
+  .reply-banner.positive {
+    background: var(--green-dim);
+    border: 1px solid rgba(76,217,100,0.2);
+    color: var(--green);
+  }
+
+  /* Loading state */
+  .loading-screen {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 60vh;
+    gap: 16px;
+  }
+
+  .spinner {
+    width: 32px; height: 32px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .loading-text {
+    font-size: 13px;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+  }
+
+  .loading-sub {
+    font-size: 11px;
+    color: var(--muted2);
+    font-family: 'DM Mono', monospace;
+    margin-top: -8px;
+  }
+
+  /* Error state */
+  .error-screen {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 60vh;
+    gap: 12px;
+    text-align: center;
+    padding: 32px;
+  }
+
+  .error-title { font-size: 16px; color: var(--red); }
+  .error-msg { font-size: 13px; color: var(--muted); max-width: 480px; line-height: 1.6; }
+  .error-detail {
+    font-size: 11px;
+    color: var(--muted2);
+    font-family: 'DM Mono', monospace;
+    background: var(--surface);
+    padding: 12px 16px;
+    border-radius: var(--radius-sm);
+    max-width: 520px;
+    text-align: left;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+
+  /* Empty briefing */
+  .empty-state {
+    padding: 32px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--muted2); border-radius: 2px; }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .sidebar { display: none; }
+    .content { padding: 16px; }
+    .stats-row { grid-template-columns: repeat(2, 1fr); }
+    .pipeline-row { grid-template-columns: 1fr 100px; }
+    .pipeline-row > :nth-child(3),
+    .pipeline-row > :nth-child(4) { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="shell">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-mark">
+        <div class="logo-dot"></div>
+        <span class="logo-text">Remy SDR</span>
+      </div>
+      <div class="logo-sub" id="sidebar-date">Loading...</div>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label">Today</div>
+      <a class="nav-item active" href="#due">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+        Due today
+        <span class="nav-badge" id="nav-due-count">—</span>
+      </a>
+      <a class="nav-item" href="#new">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+        New contacts
+        <span class="nav-badge green" id="nav-new-count">—</span>
+      </a>
+      <a class="nav-item" href="#pipeline">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="18" rx="1"/><rect x="14" y="3" width="7" height="11" rx="1"/></svg>
+        In sequence
+        <span class="nav-badge" id="nav-pipeline-count">—</span>
+      </a>
+      <a class="nav-item" href="#replies">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        Replies
+        <span class="nav-badge" id="nav-reply-count">0</span>
+      </a>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="date-chip" id="sidebar-last-refresh">—</div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <div class="topbar">
+      <div class="topbar-left">
+        <h1 id="topbar-title">Daily Briefing</h1>
+        <p id="topbar-sub">Loading from Notion...</p>
+      </div>
+      <div class="topbar-right">
+        <button class="btn btn-ghost" onclick="loadBriefing(true)">
+          <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+          Refresh
+        </button>
+      </div>
+    </div>
+
+    <!-- Loading -->
+    <div id="loading-view" class="content">
+      <div class="loading-screen">
+        <div class="spinner"></div>
+        <div class="loading-text" id="loading-msg">Reading today's briefing...</div>
+        <div class="loading-sub" id="loading-sub">Connecting to Notion</div>
+      </div>
+    </div>
+
+    <!-- Error -->
+    <div id="error-view" class="content" style="display:none">
+      <div class="error-screen">
+        <div class="error-title">Could not load briefing</div>
+        <div class="error-msg" id="error-msg">The Daily Briefings page could not be read. Make sure Cowork has run today and the page has been populated.</div>
+        <pre class="error-detail" id="error-detail"></pre>
+        <button class="btn btn-accent" onclick="loadBriefing(true)">Try again</button>
+      </div>
+    </div>
+
+    <!-- Main content -->
+    <div id="main-view" class="content" style="display:none">
+
+      <!-- Stats -->
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-num amber" id="stat-due">0</div>
+          <div class="stat-label">Due today</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num accent" id="stat-new">0</div>
+          <div class="stat-label">New contacts</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num" id="stat-seq">0</div>
+          <div class="stat-label">In sequence</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num" id="stat-replies">0</div>
+          <div class="stat-label">Replies detected</div>
+        </div>
+      </div>
+
+      <!-- Replies -->
+      <div id="replies" class="section">
+        <div class="section-header">
+          <span class="section-title">Replies detected</span>
+        </div>
+        <div id="replies-content"></div>
+      </div>
+
+      <!-- Due today (active sequence) -->
+      <div id="due" class="section">
+        <div class="section-header">
+          <span class="section-title">
+            Active sequence — due today
+            <span class="section-count" id="due-count">0</span>
+          </span>
+        </div>
+        <div id="due-cards"></div>
+      </div>
+
+      <!-- New contacts -->
+      <div id="new" class="section">
+        <div class="section-header">
+          <span class="section-title">
+            New contacts starting today
+            <span class="section-count" id="new-count">0</span>
+          </span>
+        </div>
+        <div id="new-cards"></div>
+      </div>
+
+      <!-- Pipeline -->
+      <div id="pipeline" class="section">
+        <div class="section-header">
+          <span class="section-title">
+            In sequence — not due yet
+            <span class="section-count" id="pipeline-count">0</span>
+          </span>
+        </div>
+        <div id="pipeline-content"></div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<script>
+// ── CONFIG ────────────────────────────────────────────────────────────────────
+const NOTION_TOKEN = ''; // Token is injected server-side via /api/notion proxy
+const DAILY_BRIEFING_PAGE_ID = '349b84f1-726a-80e1-96ca-cc662660ffc3';
+const CRM_DB_ID = '2beb84f1-726a-80d0-b94b-000b4699322c';
+const NOTION_VERSION = '2022-06-28';
+
+// Notion API proxy — Notion API blocks direct browser calls due to CORS.
+// We use a lightweight proxy. For Vercel deployment, we add /api/notion.js
+// which forwards requests server-side. The proxy URL matches the Vercel deployment.
+// In local dev, set PROXY_BASE to your local server or use the included server.js.
+const PROXY_BASE = '/api/notion';
+
+// ── SEQUENCE LOGIC ────────────────────────────────────────────────────────────
+const SEQUENCE_ORDER = [
+  'Not started','Email 1','LinkedIn Connect','Email 2',
+  'LinkedIn 2','Email 3','LinkedIn 3','Email 4'
+];
+
+const SEQUENCE_GAPS = {
+  'Email 1': 2, 'LinkedIn Connect': 3, 'Email 2': 3,
+  'LinkedIn 2': 4, 'Email 3': 4, 'LinkedIn 3': 4, 'Email 4': 99
+};
+
+const NEXT_STAGE = {
+  'Email 1': 'LinkedIn Connect', 'LinkedIn Connect': 'Email 2',
+  'Email 2': 'LinkedIn 2', 'LinkedIn 2': 'Email 3',
+  'Email 3': 'LinkedIn 3', 'LinkedIn 3': 'Email 4', 'Email 4': 'Email 4'
+};
+
+// ── STATE ─────────────────────────────────────────────────────────────────────
+let briefingData = null;
+let sentContacts = new Set();
+let skippedContacts = new Set();
+
+// ── NOTION API ────────────────────────────────────────────────────────────────
+async function notionFetch(path, options = {}) {
+  const res = await fetch(PROXY_BASE, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ path, options })
+  });
+  if (!res.ok) {
+    const err = await res.text();
+    throw new Error(`Proxy error ${res.status}: ${err}`);
+  }
+  return res.json();
+}
+
+// ── LOAD BRIEFING ─────────────────────────────────────────────────────────────
+async function loadBriefing(force = false) {
+  showView('loading');
+  setLoadingMsg('Reading today\'s briefing...', 'Connecting to Notion');
+
+  try {
+    setLoadingMsg('Fetching daily briefing...', 'Loading');
+    const res = await fetch('/api/briefing');
+    if (!res.ok) {
+      const errBody = await res.json().catch(() => ({}));
+      throw new Error(errBody.error || `Briefing fetch failed (${res.status})`);
+    }
+    briefingData = await res.json();
+    renderBriefing(briefingData);
+    showView('main');
+
+  } catch (err) {
+    console.error('Load error:', err);
+    document.getElementById('error-msg').textContent = err.message;
+    document.getElementById('error-detail').textContent = err.stack || '';
+    showView('error');
+  }
+}
+
+// ── RENDER ────────────────────────────────────────────────────────────────────
+function renderBriefing(data) {
+  const today = new Date();
+  const dateStr = today.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+  document.getElementById('sidebar-date').textContent = today.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  document.getElementById('sidebar-last-refresh').textContent = 'Loaded ' + new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  document.getElementById('topbar-title').textContent = 'Daily Briefing';
+  document.getElementById('topbar-sub').textContent = dateStr;
+
+  const newContacts = (data.contacts || []).filter(c => c.is_new);
+  const dueContacts = (data.contacts || []).filter(c => c.is_due && !c.is_new);
+  const pipelineContacts = (data.contacts || []).filter(c => !c.is_due && !c.is_new && c.sequence_status !== 'Not started');
+  const replies = data.replies || [];
+
+  // Stats
+  document.getElementById('stat-due').textContent = dueContacts.length;
+  document.getElementById('stat-new').textContent = newContacts.length;
+  document.getElementById('stat-seq').textContent = pipelineContacts.length;
+  document.getElementById('stat-replies').textContent = replies.length;
+
+  // Nav badges
+  document.getElementById('nav-due-count').textContent = dueContacts.length;
+  document.getElementById('nav-new-count').textContent = newContacts.length;
+  document.getElementById('nav-pipeline-count').textContent = pipelineContacts.length;
+  document.getElementById('nav-reply-count').textContent = replies.length;
+  document.getElementById('due-count').textContent = dueContacts.length;
+  document.getElementById('new-count').textContent = newContacts.length;
+  document.getElementById('pipeline-count').textContent = pipelineContacts.length;
+
+  // Replies
+  renderReplies(replies);
+
+  // Due cards
+  const dueEl = document.getElementById('due-cards');
+  if (dueContacts.length === 0) {
+    dueEl.innerHTML = '<div class="empty-state">No contacts due today in the active sequence.</div>';
+  } else {
+    dueEl.innerHTML = dueContacts.map(c => buildCard(c)).join('');
+  }
+
+  // New cards
+  const newEl = document.getElementById('new-cards');
+  if (newContacts.length === 0) {
+    newEl.innerHTML = '<div class="empty-state">No new contacts starting today.</div>';
+  } else {
+    newEl.innerHTML = newContacts.map(c => buildCard(c)).join('');
+  }
+
+  // Pipeline
+  renderPipeline(pipelineContacts);
+}
+
+function renderReplies(replies) {
+  const el = document.getElementById('replies-content');
+  if (!replies || replies.length === 0) {
+    el.innerHTML = '<div class="reply-banner empty"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg> No new replies detected today.</div>';
+  } else {
+    el.innerHTML = replies.map(r => `
+      <div class="reply-banner ${r.type === 'positive' ? 'positive' : ''}">
+        <strong>${r.name}</strong> at ${r.company} — ${r.summary}
+      </div>`).join('');
+  }
+}
+
+function buildCard(contact) {
+  const id = contact.id || slugify(contact.name);
+  const initials = (contact.name || '').split(' ').map(w => w[0]).slice(0,2).join('').toUpperCase();
+  const avatarColors = [
+    ['#1a2e1a','#4cd964'], ['#1a1f2e','#4a9eff'], ['#2a1a2e','#bf7fff'],
+    ['#2e221a','#f5a623'], ['#2e1a1a','#ff5f57']
+  ];
+  const colorPair = avatarColors[Math.abs(hashStr(contact.name || '')) % avatarColors.length];
+
+  const tierBadge = getTierBadge(contact.tier);
+  const stageBadge = contact.is_new
+    ? `<span class="badge badge-new">New · Email 1</span>`
+    : `<span class="badge badge-due">Due · ${contact.sequence_status}</span>`;
+  const importanceBadge = contact.lead_importance === 'High'
+    ? `<span class="badge badge-high">High</span>` : '';
+  const langBadge = contact.language && contact.language !== 'English'
+    ? `<span class="badge badge-lang">${contact.language}</span>` : '';
+
+  const emailTab = contact.email_subject ? `<button class="tab active" onclick="switchTab('${id}','email')">Email</button>` : '';
+  const liTab = contact.linkedin_message ? `<button class="tab${!contact.email_subject ? ' active' : ''}" onclick="switchTab('${id}','li')">LinkedIn</button>` : '';
+  const hooksTab = contact.hooks && contact.hooks.length ? `<button class="tab" onclick="switchTab('${id}','hooks')">Research</button>` : '';
+
+  const emailPane = contact.email_subject ? `
+    <div class="tab-pane${!contact.linkedin_message || contact.email_subject ? ' active' : ''}" id="pane-${id}-email">
+      <div class="msg-subject">Subject: <strong>${esc(contact.email_subject)}</strong></div>
+      <div class="msg-body">${esc(contact.email_body || '')}</div>
+    </div>` : '';
+
+  const liPane = contact.linkedin_message ? `
+    <div class="tab-pane${!contact.email_subject ? ' active' : ''}" id="pane-${id}-li">
+      <div class="msg-subject"><strong>LinkedIn ${contact.is_new ? 'connection request' : 'message'}</strong> — send manually</div>
+      <div class="msg-body">${esc(contact.linkedin_message)}</div>
+    </div>` : '';
+
+  const hooksPane = contact.hooks && contact.hooks.length ? `
+    <div class="tab-pane" id="pane-${id}-hooks">
+      <div class="hooks-list">
+        ${contact.hooks.map(h => `<div class="hook-item"><div class="hook-dot"></div><div>${esc(h)}</div></div>`).join('')}
+      </div>
+    </div>` : '';
+
+  const emailAddrBtn = contact.email
+    ? `<button class="btn btn-copy" onclick="copyText('${esc(contact.email)}', this)">
+        <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+        ${esc(contact.email)}</button>` : '';
+
+  const liBtn = contact.linkedin
+    ? `<a class="btn btn-linkedin" href="${esc(contact.linkedin)}" target="_blank">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6zM2 9h4v12H2z"/><circle cx="4" cy="4" r="2"/></svg>
+        LinkedIn</a>` : '';
+
+  const copyEmailBtn = contact.email_body
+    ? `<button class="btn btn-copy" onclick="copyMessage('${id}','email', this)">
+        <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        Copy email</button>` : '';
+
+  const copyLiBtn = contact.linkedin_message
+    ? `<button class="btn btn-copy" onclick="copyMessage('${id}','li', this)">
+        <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        Copy LinkedIn</button>` : '';
+
+  return `
+  <div class="contact-card" id="card-${id}">
+    <div class="card-header" onclick="toggleCard('${id}')">
+      <div class="avatar" style="background:${colorPair[0]};color:${colorPair[1]}">${initials}</div>
+      <div class="card-info">
+        <div class="card-name">${esc(contact.name)}</div>
+        <div class="card-role">${esc(contact.role)} · ${esc(contact.company)}</div>
+      </div>
+      <div class="card-badges">
+        ${tierBadge}
+        ${stageBadge}
+        ${importanceBadge}
+        ${langBadge}
+      </div>
+      <span class="chevron" id="chev-${id}">▾</span>
+    </div>
+    <div class="card-body" id="body-${id}">
+      <div class="tab-row">
+        ${emailTab}
+        ${liTab}
+        ${hooksTab}
+      </div>
+      ${emailPane}
+      ${liPane}
+      ${hooksPane}
+      <div class="action-row">
+        ${copyEmailBtn}
+        ${copyLiBtn}
+        ${liBtn}
+        ${emailAddrBtn}
+        <div class="action-spacer"></div>
+        <button class="btn btn-call" onclick="markCallBooked('${id}', event)" title="Call booked - updates Status to Call Booked and Sequence Status to Meeting Booked">
+          <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.61 3.4 2 2 0 0 1 3.6 1.21h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.82a16 16 0 0 0 6 6l.92-.92a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 21.73 16.92z"/></svg>
+          Call booked
+        </button>
+        <button class="btn btn-lost" onclick="markLost('${id}', event)" title="Mark as lost - updates Status and Sequence Status to Lost">
+          <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+          Lost
+        </button>
+        <button class="btn btn-success" onclick="markSent('${id}', event)">
+          <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+          Mark as sent
+        </button>
+        <button class="btn btn-danger" onclick="skipContact('${id}', event)">Skip</button>
+      </div>
+      <div class="confirm-bar" id="confirm-${id}"></div>
+    </div>
+  </div>`;
+}
+
+function renderPipeline(contacts) {
+  const el = document.getElementById('pipeline-content');
+  if (!contacts || contacts.length === 0) {
+    el.innerHTML = '<div class="empty-state">No contacts currently in the sequence.</div>';
+    return;
+  }
+  const rows = contacts.map(c => {
+    const gap = SEQUENCE_GAPS[c.sequence_status] || 3;
+    const lastDate = c.last_contacted ? new Date(c.last_contacted) : null;
+    const nextDate = lastDate ? new Date(lastDate.getTime() + gap * 86400000) : null;
+    const nextStr = nextDate ? nextDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '—';
+    const tierBadge = getTierBadge(c.tier);
+    return `
+    <div class="pipeline-row">
+      <div>
+        <div class="pipeline-name">${esc(c.name)}</div>
+        <div class="pipeline-co">${esc(c.company)}</div>
+      </div>
+      <div>${tierBadge}</div>
+      <span class="badge badge-stage">${esc(c.sequence_status)}</span>
+      <div class="pipeline-next">Next: ${nextStr}</div>
+    </div>`;
+  }).join('');
+  el.innerHTML = `
+    <div class="pipeline-table">
+      <div class="pipeline-row header">
+        <div>Contact</div><div>Tier</div><div>Stage</div><div>Next due</div>
+      </div>
+      ${rows}
+    </div>`;
+}
+
+// ── ACTIONS ───────────────────────────────────────────────────────────────────
+function toggleCard(id) {
+  const body = document.getElementById('body-' + id);
+  const chev = document.getElementById('chev-' + id);
+  const open = body.classList.contains('open');
+  body.classList.toggle('open', !open);
+  if (chev) chev.classList.toggle('open', !open);
+}
+
+function switchTab(cardId, tab) {
+  const body = document.getElementById('body-' + cardId);
+  if (!body) return;
+  body.querySelectorAll('.tab').forEach(t => {
+    const label = t.textContent.trim().toLowerCase();
+    const match = (tab === 'email' && label === 'email') ||
+                  (tab === 'li' && label === 'linkedin') ||
+                  (tab === 'hooks' && label === 'research');
+    t.classList.toggle('active', match);
+  });
+  body.querySelectorAll('.tab-pane').forEach(p => {
+    p.classList.toggle('active', p.id === `pane-${cardId}-${tab}`);
+  });
+}
+
+function copyMessage(cardId, type, btn) {
+  const pane = document.getElementById(`pane-${cardId}-${type}`);
+  if (!pane) return;
+  const subEl = pane.querySelector('.msg-subject strong');
+  const bodyEl = pane.querySelector('.msg-body');
+  let text = '';
+  if (subEl && type === 'email') text = `Subject: ${subEl.textContent}\n\n`;
+  if (bodyEl) text += bodyEl.textContent;
+  copyText(text.trim(), btn);
+}
+
+function copyText(text, btn) {
+  navigator.clipboard.writeText(text).then(() => {
+    if (!btn) return;
+    const orig = btn.innerHTML;
+    btn.classList.add('copied');
+    btn.innerHTML = btn.innerHTML.replace(/Copy.*/, 'Copied!');
+    setTimeout(() => { btn.classList.remove('copied'); btn.innerHTML = orig; }, 1800);
+  });
+}
+
+async function markSent(id, e) {
+  e.stopPropagation();
+  const contact = findContact(id);
+  if (!contact) return;
+
+  const confirmEl = document.getElementById('confirm-' + id);
+  confirmEl.className = 'confirm-bar show';
+  confirmEl.innerHTML = '<div class="spinner" style="width:14px;height:14px;border-width:1.5px"></div> Updating Notion CRM...';
+
+  try {
+    const today = new Date().toISOString().split('T')[0];
+    const stageSent = contact.is_new ? 'Email 1' : contact.sequence_status;
+    const noteAppend = `\n${stageSent} sent - ${today}`;
+
+    const properties = {
+      'Sequence Status': { status: { name: stageSent } },
+      'Last Contacted': { date: { start: today } },
+      'Notes': { rich_text: [{ text: { content: (contact.notes || '') + noteAppend } }] }
+    };
+    if (contact.is_new) properties['Status'] = { status: { name: 'First Contact' } };
+    else if (contact.status) properties['Status'] = { status: { name: contact.status } };
+
+    await notionFetch(`/pages/${contact.notion_page_id.replace(/-/g,'')}`, {
+      method: 'PATCH',
+      body: { properties }
+    });
+
+    confirmEl.innerHTML = `<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg> Sent — CRM updated: Sequence → ${stageSent}, Last Contacted → ${today}`;
+    document.getElementById('card-' + id).classList.add('sent');
+    sentContacts.add(id);
+
+  } catch (err) {
+    confirmEl.className = 'confirm-bar show';
+    confirmEl.style.background = 'var(--red-dim)';
+    confirmEl.style.borderColor = 'rgba(255,95,87,0.2)';
+    confirmEl.style.color = 'var(--red)';
+    confirmEl.textContent = 'CRM update failed: ' + err.message;
+  }
+}
+
+function skipContact(id, e) {
+  e.stopPropagation();
+  const confirmEl = document.getElementById('confirm-' + id);
+  confirmEl.className = 'confirm-bar skip show';
+  confirmEl.innerHTML = 'Skipped — no CRM changes made';
+  document.getElementById('card-' + id).classList.add('skipped');
+  skippedContacts.add(id);
+}
+
+async function markCallBooked(id, e) {
+  e.stopPropagation();
+  const contact = findContact(id);
+  if (!contact) return;
+
+  const confirmEl = document.getElementById('confirm-' + id);
+  confirmEl.className = 'confirm-bar show';
+  confirmEl.innerHTML = '<div class="spinner" style="width:14px;height:14px;border-width:1.5px"></div> Updating Notion CRM...';
+
+  try {
+    const today = new Date().toISOString().split('T')[0];
+    const noteAppend = `\nCall booked - ${today}`;
+
+    await notionFetch(`/pages/${contact.notion_page_id.replace(/-/g,'')}`, {
+      method: 'PATCH',
+      body: {
+        properties: {
+          'Status': { status: { name: 'Call Booked' } },
+          'Sequence Status': { status: { name: 'Meeting Booked' } },
+          'Last Contacted': { date: { start: today } },
+          'Notes': { rich_text: [{ text: { content: (contact.notes || '') + noteAppend } }] }
+        }
+      }
+    });
+
+    confirmEl.style.background = 'var(--blue-dim)';
+    confirmEl.style.borderColor = 'rgba(74,158,255,0.2)';
+    confirmEl.style.color = 'var(--blue)';
+    confirmEl.innerHTML = `<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.61 3.4 2 2 0 0 1 3.6 1.21h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.82a16 16 0 0 0 6 6l.92-.92a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 21.73 16.92z"/></svg> Call booked — CRM updated: Status → Call Booked, Sequence → Meeting Booked`;
+    document.getElementById('card-' + id).classList.add('sent');
+
+  } catch (err) {
+    confirmEl.className = 'confirm-bar show';
+    confirmEl.style.background = 'var(--red-dim)';
+    confirmEl.style.borderColor = 'rgba(255,95,87,0.2)';
+    confirmEl.style.color = 'var(--red)';
+    confirmEl.textContent = 'CRM update failed: ' + err.message;
+  }
+}
+
+async function markLost(id, e) {
+  e.stopPropagation();
+  const contact = findContact(id);
+  if (!contact) return;
+
+  const confirmEl = document.getElementById('confirm-' + id);
+  confirmEl.className = 'confirm-bar show';
+  confirmEl.innerHTML = '<div class="spinner" style="width:14px;height:14px;border-width:1.5px"></div> Updating Notion CRM...';
+
+  try {
+    const today = new Date().toISOString().split('T')[0];
+    const noteAppend = `\nMarked lost - ${today}`;
+
+    await notionFetch(`/pages/${contact.notion_page_id.replace(/-/g,'')}`, {
+      method: 'PATCH',
+      body: {
+        properties: {
+          'Status': { status: { name: 'Lost' } },
+          'Sequence Status': { status: { name: 'Lost' } },
+          'Notes': { rich_text: [{ text: { content: (contact.notes || '') + noteAppend } }] }
+        }
+      }
+    });
+
+    confirmEl.style.background = 'var(--amber-dim)';
+    confirmEl.style.borderColor = 'rgba(245,166,35,0.2)';
+    confirmEl.style.color = 'var(--amber)';
+    confirmEl.innerHTML = `<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg> Marked as lost — CRM updated: Status → Lost, Sequence → Lost`;
+    document.getElementById('card-' + id).classList.add('skipped');
+
+  } catch (err) {
+    confirmEl.className = 'confirm-bar show';
+    confirmEl.style.background = 'var(--red-dim)';
+    confirmEl.style.borderColor = 'rgba(255,95,87,0.2)';
+    confirmEl.style.color = 'var(--red)';
+    confirmEl.textContent = 'CRM update failed: ' + err.message;
+  }
+}
+
+// ── HELPERS ───────────────────────────────────────────────────────────────────
+function findContact(id) {
+  if (!briefingData) return null;
+  return (briefingData.contacts || []).find(c => (c.id || slugify(c.name)) === id);
+}
+
+function getTierBadge(tier) {
+  if (!tier) return '';
+  if (tier.includes('Tier 1')) return `<span class="badge badge-tier1">Tier 1</span>`;
+  if (tier.includes('Tier 2')) return `<span class="badge badge-tier2">Tier 2</span>`;
+  if (tier.includes('Tier 3')) return `<span class="badge badge-tier3">Tier 3</span>`;
+  return `<span class="badge badge-stage">${esc(tier)}</span>`;
+}
+
+function showView(name) {
+  ['loading','error','main'].forEach(v => {
+    document.getElementById(v + '-view').style.display = v === name ? 'block' : 'none';
+  });
+}
+
+function setLoadingMsg(msg, sub) {
+  document.getElementById('loading-msg').textContent = msg;
+  document.getElementById('loading-sub').textContent = sub;
+}
+
+function esc(str) {
+  if (!str) return '';
+  return String(str)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+function slugify(str) {
+  return (str || '').toLowerCase().replace(/[^a-z0-9]/g, '-').replace(/-+/g,'-');
+}
+
+function hashStr(str) {
+  let h = 0;
+  for (let i = 0; i < str.length; i++) { h = ((h << 5) - h) + str.charCodeAt(i); h |= 0; }
+  return Math.abs(h);
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+loadBriefing();
+</script>
+</body>
+</html>

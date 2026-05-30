@@ -1,0 +1,78 @@
+## STEP 11 — WRITE STRUCTURED OUTPUT TO NOTION DAILY BRIEFINGS PAGE
+
+After completing Steps 1-10, write a structured JSON block to the Daily Briefings page
+in Notion so the SDR web app can read it.
+
+Page ID: 349b84f1-726a-80e1-96ca-cc662660ffc3
+
+First, REPLACE the entire content of the page with the following structure.
+This overwrites yesterday's briefing with today's fresh data.
+
+The JSON must match this exact schema:
+
+{
+  "date": "YYYY-MM-DD",
+  "contacts": [
+    {
+      "id": "unique-slug-from-name",
+      "notion_page_id": "the Notion page ID of the CRM contact record",
+      "name": "Full Name",
+      "role": "Job Title",
+      "company": "Company Name",
+      "email": "email@domain.com",
+      "linkedin": "https://www.linkedin.com/in/...",
+      "lead_importance": "High | Medium | Low",
+      "company_priority": "High | Medium | Low",
+      "tier": "Tier 1 | Tier 2: Small Retailer | Tier 2: CPG | Tier 3: Food Aggregator | Tier 3: Food Media Platform | Tier 3: Smart Kitchen Appliance",
+      "track": "Tier 1 - Commercial | Tier 1 - Innovation/Product | Tier 2 - Small Retailers | ...",
+      "language": "English | German | Spanish | French",
+      "sequence_status": "Not started | Email 1 | LinkedIn Connect | Email 2 | ...",
+      "status": "Not started | First Contact | ...",
+      "last_contacted": "YYYY-MM-DD or null",
+      "notes": "existing notes string",
+      "is_new": true | false,
+      "is_due": true | false,
+      "email_subject": "Subject line for current stage email (null if LinkedIn-only stage)",
+      "email_body": "Full email body text for current stage (null if LinkedIn-only stage)",
+      "linkedin_message": "LinkedIn connection note or message for current stage (null if email-only stage)",
+      "hooks": [
+        "Research finding 1 - specific and verified",
+        "Research finding 2 - specific and verified",
+        "Why this framing is right for this person"
+      ]
+    }
+  ],
+  "replies": [
+    {
+      "name": "Full Name",
+      "company": "Company",
+      "type": "positive | negative | meeting",
+      "summary": "One sentence summary of reply"
+    }
+  ]
+}
+
+Rules for the JSON output:
+
+1. is_new = true for contacts starting Email 1 today (the 5 new contacts from Step 4)
+2. is_due = true for contacts in the active sequence due today (Step 3) AND for new contacts
+3. include ALL contacts currently in the active sequence in the contacts array, not just those due today
+   - contacts not due yet should have is_due = false
+   - they will appear in the "In sequence - not due yet" pipeline view
+4. For email stages: populate email_subject and email_body with the full drafted message from Step 7
+5. For LinkedIn stages: populate linkedin_message with the drafted message from Step 7
+6. For Email 1 (new contacts): also populate linkedin_message with the LinkedIn connection note
+7. hooks must be the exact research findings from Step 6, max 3 items per contact
+8. notion_page_id must be the actual Notion page ID of the CRM contact record (needed to update it on mark-as-sent)
+9. Never include contacts where Sequence Status is Lost or Meeting Booked
+10. Replies array: only populate if replies were detected in Step 8
+
+Write this JSON as a code block (type: code, language: json) as the ONLY content of the page.
+Replace the full page content each day.
+
+After writing to Notion, send the Slack notification (Step 9 / send_slack_notification):
+
+"Your SDR briefing is ready for [DATE]. [N] contacts due today, [N] new contacts starting.
+Open it here: https://sdr.remyapp.io"
+
+Do not include the full message drafts in Slack — the web app is now the primary interface.
